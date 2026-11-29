@@ -2606,10 +2606,14 @@ function renderSpread(){
   $('bvPrev').onclick=()=>turn(-1);$('bvNext').onclick=()=>turn(1);
   $('bvEdit').onclick=()=>openEditor(b,{fromView:true});
   $('bvImg').onclick=()=>openImageCard(b.id,{kind:'ticket'});
-  $('bvNoteCard')?.addEventListener('click',async()=>{const cur=byId(b.id);const t=String(cur.note||'').trim().slice(0,600);if(!t)return;
-    let q=quotesOf(cur).find(x=>x.text===t);
-    if(!q){q={id:'q'+Date.now().toString(36),text:t,page:'',t:Date.now()};cur.quotes=[...quotesOf(cur),q];await saveBook(stripRuntime(cur));markDirty();await reload();renderSpread();if(view==='quotes')renderStage();toast('已把感想也記進書摘')}
-    openQuoteCard(b.id,q.id)});
+  $('bvNoteCard')?.addEventListener('click',async()=>{const cur=byId(b.id);const raw=String(cur.note||'').trim();if(!raw)return;
+    const parts=normQuotes(raw);if(!parts.length)return;
+    let list=quotesOf(cur);const whole=raw.slice(0,600);
+    if(parts.length>1)list=list.filter(x=>x.text!==whole);
+    let added=0;const ids=[];
+    parts.forEach(pq=>{const ex=list.find(x=>x.text===pq.text);if(ex){ids.push(ex.id);return}list.push(pq);ids.push(pq.id);added++});
+    if(added||list.length!==quotesOf(cur).length){cur.quotes=list;await saveBook(stripRuntime(cur));markDirty();await reload();renderSpread();if(view==='quotes')renderStage();toast(added?`已把感想記成 ${added} 句書摘`:'已整理書摘')}
+    openQuoteCard(b.id,ids[0])});
   $('bvShow').onclick=async()=>{const want=!useSpine(b);const keep={...b};delete keep.shelfShow;const base=useSpine(keep);
     if(want===base)delete b.shelfShow;else b.shelfShow=want?'spine':'cover';
     await saveBook(stripRuntime(b));markDirty();await reload();renderSpread();renderStage();toast(want?`《${b.title}》在書櫃上改成書背`:`《${b.title}》在書櫃上改成封面`)};
