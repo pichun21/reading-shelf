@@ -2464,7 +2464,8 @@ function renderStage(){
   if(!books.length){st.innerHTML=`<div class="empty welcome"><p>歡迎來到頁間日子。書架還是空的，從這裡開始：</p><div class="welcome-acts"><button type="button" class="btn primary" id="wAdd">放上第一本書</button><button type="button" class="btn" id="wSync">${googleReady()?'用 Google 帳號登入':'從其他裝置同步'}</button><button type="button" class="btn" id="wImport">匯入備份檔</button></div><button type="button" class="demo-link" id="wDemo">還不確定？先逛逛示範書櫃 →</button></div>`;$('wDemo').onclick=()=>enterDemo();$('wAdd').onclick=()=>openEditor();$('wSync').onclick=()=>googleReady()?startGoogleLogin():openSyncBox();$('wImport').onclick=()=>chooseImport();return}
   if(!groups.length){st.innerHTML=`<div class="empty">${currentYear} 年的書架還空著。<br><button type="button" class="btn primary" id="emptyAdd">放上第一本書</button></div>`;$('emptyAdd').onclick=()=>openEditor();return}
   if(view==='wall'){
-    st.innerHTML=(dir==='new'?groups:[...groups].reverse()).map(g=>`<section class="wall-month" data-mnum="${monthNum(g.month)}"><h3>${esc(monthLabel(g.month))}<small>${g.items.length} 本</small></h3><div class="wall">${g.items.map(b=>tileEl(b,b.author||monthLabel(b.month))).join('')}</div></section>`).join('');
+    const wg=dir==='new'?groups.map(g=>({...g,items:[...g.items].reverse()})):[...groups].reverse();stageCtx=wg.flatMap(g=>g.items.map(b=>b.id));
+    st.innerHTML=wg.map(g=>`<section class="wall-month" data-mnum="${monthNum(g.month)}"><h3>${esc(monthLabel(g.month))}<small>${g.items.length} 本</small></h3><div class="wall">${g.items.map(b=>tileEl(b,b.author||monthLabel(b.month))).join('')}</div></section>`).join('');
   }else{
     const asc=dir==='new'?groups.map(g=>({...g,items:[...g.items].reverse()})):[...groups].reverse();stageCtx=asc.flatMap(g=>g.items.map(b=>b.id));
     st.innerHTML=`<div class="bookcase">${asc.map(g=>{const m=monthNum(g.month);const num=/^\d{1,2}\s*月?$/.test(String(g.month).trim());const tag=`<div class="divider" data-mnum="${m}"><button type="button" class="mtag" data-jump="${m}" aria-label="${esc(monthLabel(g.month))}，${g.items.length} 本"><span class="mt-t">${num?m+'月':esc(g.month)}\u2002·\u2002${g.items.length}本</span></button></div>`;return g.items.map((b,k)=>`<div class="slot${k===0?' gs':''}${g.items.length===1?' solo':''}" data-of="${m}">${k===0?tag:''}${bookEl(b)}</div>`).join('')}).join('')}</div>`;
@@ -6239,8 +6240,8 @@ function towerDraw(ctx,lay,t,ox,oy,aw,ah,fontFam){
 function dsList(){
   const dir=shelfDirNow();
   const g=groupByMonth(yearBooks());
-  const asc=dir==='new'?g:[...g].reverse();
-  return asc.flatMap(x=>(dir==='new'?x.items:[...x.items].reverse()));
+  /* 與書架同一套排序：新→舊＝月份新到舊、同月也是後讀的在前；舊→新＝月份舊到新、同月先讀的在前 */
+  return (dir==='new'?g:[...g].reverse()).flatMap(x=>(dir==='new'?[...x.items].reverse():x.items));
 }
 const dsCol=new Map();
 function dsColor(b){
