@@ -2588,6 +2588,7 @@ function renderSpread(){
       ${b.tags.length?`<div class="chips">${b.tags.map(t=>`<button type="button" class="chip${tagClass(t)}"${tagStyle(t)} data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:''}
       <button type="button" class="fav-toggle ${b.favorite?'on':''}" id="bvFav" aria-pressed="${b.favorite}"><svg viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1h12v18l-6-4.5L1 19z"/></svg><span>${b.favorite?'已放進珍藏':'放進珍藏'}</span></button>
       <div class="lined ${note?'':'placeholder'}">${note?esc(note):'還沒寫下感想。按「編輯」，留一句話給以後的自己。'}</div>
+      ${note?`<button type="button" class="btn ghost" id="bvNoteCard" style="margin:6px 0 2px;font-size:13px">把這段感想做成金句卡</button>`:''}
       ${quotesHtml(b)}
       <div class="page-actions" id="bvActions">
         <button type="button" class="btn sm primary" id="bvEdit">編輯</button>
@@ -2605,6 +2606,10 @@ function renderSpread(){
   $('bvPrev').onclick=()=>turn(-1);$('bvNext').onclick=()=>turn(1);
   $('bvEdit').onclick=()=>openEditor(b,{fromView:true});
   $('bvImg').onclick=()=>openImageCard(b.id,{kind:'ticket'});
+  $('bvNoteCard')?.addEventListener('click',async()=>{const cur=byId(b.id);const t=String(cur.note||'').trim().slice(0,600);if(!t)return;
+    let q=quotesOf(cur).find(x=>x.text===t);
+    if(!q){q={id:'q'+Date.now().toString(36),text:t,page:'',t:Date.now()};cur.quotes=[...quotesOf(cur),q];await saveBook(stripRuntime(cur));markDirty();await reload();renderSpread();if(view==='quotes')renderStage();toast('已把感想也記進書摘')}
+    openQuoteCard(b.id,q.id)});
   $('bvShow').onclick=async()=>{const want=!useSpine(b);const keep={...b};delete keep.shelfShow;const base=useSpine(keep);
     if(want===base)delete b.shelfShow;else b.shelfShow=want?'spine':'cover';
     await saveBook(stripRuntime(b));markDirty();await reload();renderSpread();renderStage();toast(want?`《${b.title}》在書櫃上改成書背`:`《${b.title}》在書櫃上改成封面`)};
