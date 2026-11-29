@@ -2570,8 +2570,14 @@ function recallLine(b){
   if(diff<12)return `還記得嗎？這是 ${diff} 個月前，${when}讀的。`;
   const y=Math.floor(diff/12);return `還記得嗎？這是 ${y} 年多以前，${when}讀的。`;
 }
+function tidyQuotes(b){const qs=quotesOf(b);if(qs.length<2)return null;const nz=v=>String(v||'').replace(/[\s\u2028\u2029]+/g,'');
+  const seen=new Set();let out=qs.filter(x=>{const k=nz(x.text);if(seen.has(k))return false;seen.add(k);return true});
+  const keys=out.map(x=>nz(x.text));
+  out=out.filter((x,i)=>{let r=keys[i],n=0;keys.forEach((k,j)=>{if(j!==i&&k&&k.length<keys[i].length&&r.includes(k)){r=r.split(k).join('');n++}});return !(n>=2&&!r.replace(/[。．.，,、!！?？「」『』"“”]/g,''))});
+  return out.length!==qs.length?out:null}
 function renderSpread(){
   const b=byId(viewCtx[viewIdx]);if(!b){$('bookView').close();return}
+  {const tq=tidyQuotes(b);if(tq){b.quotes=tq;saveBook(stripRuntime(b)).then(()=>{markDirty();if(view==='quotes')renderStage()})}}
   const note=String(b.note||'').trim();
   const stage=$('bookView').querySelector('.stage');
   stage.innerHTML=`<button type="button" class="turn prev" id="bvPrev" aria-label="上一本" ${viewIdx<=0?'disabled':''}>‹</button>
