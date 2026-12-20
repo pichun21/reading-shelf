@@ -2292,15 +2292,18 @@ function openDB(){return new Promise((resolve,reject)=>{
   try{
     const r=indexedDB.open(DB_NAME,1);
     r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains(STORE))d.createObjectStore(STORE,{keyPath:'id'})};
-    r.onsuccess=()=>{if(done)return;done=true;clearTimeout(timer);db=r.result;resolve()};
+    r.onsuccess=()=>{if(done)return;done=true;clearTimeout(timer);db=r.result;db.onclose=()=>{db=null};db.onversionchange=()=>{try{db.close()}catch{}db=null};resolve()};
     r.onerror=()=>{if(done)return;done=true;clearTimeout(timer);reject(r.error)};
   }catch(e){done=true;clearTimeout(timer);reject(e)}
 })}
 function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE)}
-function getAll(){if(demoMode)return Promise.resolve([...demoStore.values()].map(x=>JSON.parse(JSON.stringify(x))));if(memMode)return Promise.resolve([...mem.values()].map(x=>({...x})));return new Promise((res,rej)=>{const r=tx().getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-function putBook(b){if(demoMode){demoStore.set(b.id,JSON.parse(JSON.stringify(b)));return Promise.resolve()}if(memMode){mem.set(b.id,{...b});return Promise.resolve()}return new Promise((res,rej)=>{const r=tx('readwrite').put(b);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
-function delBook(id){if(demoMode){demoStore.delete(id);return Promise.resolve()}if(memMode){mem.delete(id);return Promise.resolve()}return new Promise((res,rej)=>{const r=tx('readwrite').delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
-function clearAll(){if(demoMode){demoStore.clear();return Promise.resolve()}if(memMode){mem.clear();return Promise.resolve()}return new Promise((res,rej)=>{const r=tx('readwrite').clear();r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+async function dbRetry(fn){if(!db)await openDB();try{return await fn()}catch(e){const m=String(e&&(e.name+' '+e.message)||'');
+  if(!/closing|closed|InvalidState|TransactionInactive|connection/i.test(m))throw e;
+  try{db&&db.close()}catch{}db=null;await openDB();return await fn()}}
+function getAll(){if(demoMode)return Promise.resolve([...demoStore.values()].map(x=>JSON.parse(JSON.stringify(x))));if(memMode)return Promise.resolve([...mem.values()].map(x=>({...x})));return dbRetry(()=>new Promise((res,rej)=>{const r=tx().getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+function putBook(b){if(demoMode){demoStore.set(b.id,JSON.parse(JSON.stringify(b)));return Promise.resolve()}if(memMode){mem.set(b.id,{...b});return Promise.resolve()}return dbRetry(()=>new Promise((res,rej)=>{const r=tx('readwrite').put(b);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)}))}
+function delBook(id){if(demoMode){demoStore.delete(id);return Promise.resolve()}if(memMode){mem.delete(id);return Promise.resolve()}return dbRetry(()=>new Promise((res,rej)=>{const r=tx('readwrite').delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)}))}
+function clearAll(){if(demoMode){demoStore.clear();return Promise.resolve()}if(memMode){mem.clear();return Promise.resolve()}return dbRetry(()=>new Promise((res,rej)=>{const r=tx('readwrite').clear();r.onsuccess=()=>res();r.onerror=()=>rej(r.error)}))}
 async function seed(){
   const all=await getAll(); if(all.length)return;
   for(const b of SEED_BOOKS){const c={...b,tags:[]};if(memMode&&!c.cover){const cv=EXCEL_COVERS[excelCoverKey(c)];if(cv)c.cover=cv}await putBook(c)}
