@@ -6109,11 +6109,15 @@ function towerLayout(list,prep){
     const fs=Math.max(15,Math.min(T*.52,34,fw*.84/Math.max(2,len*1.08)));
     const it={b,k,col,L,T,pw,fw,lip,rad,dx,fl:(h>>>9)%100<21,iw,by,sc,soft,fs,title,img:p.img,
       sw:Math.min(92,Math.round((len*fs*1.15+40)/fw*100)),yb,top:0,left:0,ov:lip+1};
+    const ang=n<=20,r2=((h>>>13)%1000)/1000-.5,r3=((h>>>17)%1000)/1000-.5;
+    it.D=Math.round(T*(ang?1.05:.32));it.ox=Math.round(r2*T*(ang?1.6:.5));it.rot=r3*(ang?.07:.018);
     maxL=Math.max(maxL,L);yb+=T-it.ov;return it;
   });
   const H=items.reduce((a,it)=>Math.max(a,it.yb+it.T),0),CW=maxL+100,W=CW*cols-(cols-1)*40;
-  items.forEach(it=>{it.top=H-it.yb-it.T;it.left=it.col*(CW-40)+(CW-it.L)/2+it.dx});
-  return {items,w:W,h:H,tl,n,cols};
+  const tops=new Set();for(let c=0;c<cols;c++){const cs=items.filter(it=>it.col===c);if(cs.length)tops.add(cs[cs.length-1].k)}
+  const ext=items.reduce((a,it)=>tops.has(it.k)?Math.max(a,it.D+(H-it.yb-it.T)*0):a,0)+16;
+  items.forEach(it=>{it.isTop=tops.has(it.k);it.top=H-it.yb-it.T+ext;it.left=20+it.col*(CW-40)+(CW-it.L)/2+it.dx});
+  return {items,w:W+40,h:H+ext,tl,n,cols};
 }
 function towerFit(lay,aw,ah,cap=1.25){return Math.max(.05,Math.min(aw/lay.w,ah/Math.max(1,lay.h+20),cap))}
 
@@ -6134,8 +6138,12 @@ async function towerMount(){
   if(tok!==twTok||!el.isConnected)return;
   const lay=towerLayout(list,prep),tl=lay.tl;
   const ah=Math.round(Math.max(220,Math.min(innerHeight*.56,600))),aw=Math.max(200,el.clientWidth-8),s=towerFit(lay,aw,ah);
-  el.style.height=Math.round(lay.h*s+22)+'px';
-  el.innerHTML=`<div class="twsc" style="width:${lay.w}px;height:${lay.h+20}px;transform:scale(${s.toFixed(4)})"><i class="twfl" style="left:${(lay.w-lay.items.reduce((a,b)=>Math.max(a,b.L),0))/2}px;width:${lay.items.reduce((a,b)=>Math.max(a,b.L),0)}px;bottom:2px"></i><div class="twi${still?' still':''}" style="width:${lay.w}px;height:${lay.h}px;--end:${Math.round(tl.end*1000)}ms">${lay.items.map(it=>twBookHTML(it,lay)).join('')}</div></div>`;
+  const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round(lay.w*s),chh=Math.round((lay.h+20)*s);
+  el.style.height=chh+'px';
+  el.innerHTML=`<canvas class="twcv" style="display:block;margin:0 auto;width:${cw}px;height:${chh}px" width="${Math.round(cw*dpr)}" height="${Math.round(chh*dpr)}"></canvas>`;
+  const cv=el.querySelector('canvas'),cx=cv.getContext('2d'),fam=getComputedStyle(document.body).getPropertyValue('--f-display')||'serif';
+  const paint=t=>{cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,cw,chh);towerDraw(cx,lay,t,0,0,cw,chh-2,fam)};
+  if(still)paint(tl.end+2);else{const t0=performance.now();const loop=now=>{if(tok!==twTok||!cv.isConnected)return;const t=(now-t0)/1000;paint(t);if(t<tl.end+1)requestAnimationFrame(loop)};requestAnimationFrame(loop)}
   const reveal=()=>{
     if(tok!==twTok||!el.isConnected)return;
     hides.forEach(h=>h.classList.add('twshow'));
@@ -6166,6 +6174,15 @@ function twDrawBook(ctx,it,s,withAO,fontFam){
   ctx.shadowColor='rgba(0,0,0,.62)';ctx.shadowBlur=(T*.06+2)*s;ctx.shadowOffsetY=(T*.07+2)*s;
   twRR(ctx,2,2,L,H-2,[rad,5,5,rad]);ctx.fillStyle='#000';ctx.fill();
   ctx.restore();
+  /* 上方封面（從斜上方看得到的那一面）；最上面一本放真的封面 */
+  if(it.D>0){const D=it.D,ox=it.ox,W2=L+3;
+    ctx.save();ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(W2,1);ctx.lineTo(W2+ox,-D);ctx.lineTo(ox,-D);ctx.closePath();
+    ctx.fillStyle=sc;ctx.fill();ctx.clip();
+    const tg=ctx.createLinearGradient(0,-D,0,1);tg.addColorStop(0,'rgba(255,255,255,.16)');tg.addColorStop(.7,'rgba(255,255,255,0)');tg.addColorStop(1,'rgba(0,0,0,.28)');
+    ctx.fillStyle=tg;ctx.fillRect(Math.min(0,ox)-2,-D-2,W2+Math.abs(ox)+4,D+4);
+    /* 書頁那一側的頁邊 */
+    const pe=it.fl?0:W2;ctx.fillStyle='#e6d3a3';ctx.beginPath();ctx.moveTo(pe,1);ctx.lineTo(pe+ox,-D);ctx.lineTo(pe+ox+(it.fl?7:-7),-D);ctx.lineTo(pe+(it.fl?7:-7),1);ctx.closePath();ctx.fill();
+    ctx.restore();}
   ctx.save();
   if(it.fl){ctx.translate(L,0);ctx.scale(-1,1)}
   /* 上下封面板 */
@@ -6250,6 +6267,7 @@ function towerDraw(ctx,lay,t,ox,oy,aw,ah,fontFam){
     const dy=twDropY(Math.min(1,p),it.T,tl.dd)+dip;
     ctx.save();ctx.globalAlpha*=Math.min(1,p/.08);
     ctx.translate(x0+it.left*s,y0+(it.top+dy)*s);ctx.scale(s,s);
+    if(it.rot){ctx.translate(it.L/2,it.T/2);ctx.rotate(it.rot*Math.min(1,Math.max(0,p)));ctx.translate(-it.L/2,-it.T/2)}
     twDrawBook(ctx,it,s,it.k<lay.n-1,fontFam);
     ctx.restore();
   });
