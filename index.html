@@ -6093,10 +6093,11 @@ function twBand(p,ratio){
 function towerLayout(list,prep){
   const n=list.length,tl=towerTimeline(n);
   const g=n<=8?1.35:n<=16?1.15:1;               /* 書少時書本厚一點，構圖才不會太瘦 */
-  let prev=0,yb=0,maxL=0;
-  const items=list.map((b,k)=>{
+  const cols=n<=50?1:n<=100?2:3,per=Math.ceil(n/cols),Ls=cols===1?1:cols===2?.74:.62;
+  let prev=0,yb=0,maxL=0;const ybs=[];
+  const items=list.map((b,k)=>{const col=Math.floor(k/per);if(k%per===0){prev=0;yb=0}
     const p=prep[k]||{img:null},h=twHash((b.title||'')+'#'+k),r=(h>>>3)%1000/1000;
-    const L=Math.round(640+((h>>>2)%8)*16+(((h>>>7)%5)-2)*8),T=Math.round((n>24?40+((h>>>5)%7)*1.6:34+((h>>>5)%7)*4)*g);
+    const L=Math.round(Ls*(640+((h>>>2)%8)*16+(((h>>>7)%5)-2)*8)),T=Math.round((n>24?40+((h>>>5)%7)*1.6:34+((h>>>5)%7)*4)*g);
     let dx=prev*.4+(r-.5)*60;dx=Math.max(-42,Math.min(42,dx));prev=dx;
     const pw=Math.round((T*1.1+L*.04)*.68),fw=L-pw,lip=Math.max(2,T*.072),rad=Math.min(T*.4,16);
     let iw=0,by=50,sc=`hsl(${hue(b.title)} 30% 36%)`,soft=0;
@@ -6106,14 +6107,13 @@ function towerLayout(list,prep){
     }
     const title=String(b.title||''),len=[...title].length;
     const fs=Math.max(15,Math.min(T*.52,34,fw*.84/Math.max(2,len*1.08)));
-    const it={b,k,L,T,pw,fw,lip,rad,dx,fl:(h>>>9)%100<21,iw,by,sc,soft,fs,title,img:p.img,
+    const it={b,k,col,L,T,pw,fw,lip,rad,dx,fl:(h>>>9)%100<21,iw,by,sc,soft,fs,title,img:p.img,
       sw:Math.min(92,Math.round((len*fs*1.15+40)/fw*100)),yb,top:0,left:0,ov:lip+1};
     maxL=Math.max(maxL,L);yb+=T-it.ov;return it;
   });
-  const last=items[items.length-1];
-  const H=last?last.yb+last.T:0,W=maxL+100;
-  items.forEach(it=>{it.top=H-it.yb-it.T;it.left=(W-it.L)/2+it.dx});
-  return {items,w:W,h:H,tl,n};
+  const H=items.reduce((a,it)=>Math.max(a,it.yb+it.T),0),CW=maxL+100,W=CW*cols-(cols-1)*40;
+  items.forEach(it=>{it.top=H-it.yb-it.T;it.left=it.col*(CW-40)+(CW-it.L)/2+it.dx});
+  return {items,w:W,h:H,tl,n,cols};
 }
 function towerFit(lay,aw,ah,cap=1.25){return Math.max(.05,Math.min(aw/lay.w,ah/Math.max(1,lay.h+20),cap))}
 
@@ -6240,7 +6240,7 @@ function towerDraw(ctx,lay,t,ox,oy,aw,ah,fontFam){
   /* 落地陰影 */
   const maxL=lay.items.reduce((a,b)=>Math.max(a,b.L),0);
   ctx.save();
-  const fx=x0+lay.w*s/2,fy=y0+lay.h*s+2*s,fr=maxL*s*.5;
+  const fx=x0+lay.w*s/2,fy=y0+lay.h*s+2*s,fr=Math.max(maxL,lay.w*.55)*s*.5;
   ctx.translate(fx,fy);ctx.scale(1,.07);
   const rg=ctx.createRadialGradient(0,0,0,0,0,fr);rg.addColorStop(0,'rgba(0,0,0,.75)');rg.addColorStop(.6,'rgba(0,0,0,.3)');rg.addColorStop(1,'rgba(0,0,0,0)');
   ctx.globalAlpha*=Math.min(1,Math.max(0,(t-tl.intro)/.6));ctx.fillStyle=rg;ctx.fillRect(-fr,-fr,fr*2,fr*2);
