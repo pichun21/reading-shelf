@@ -5281,7 +5281,7 @@ function vSlideItems(ctx,d,imgs){
     }});
     it.push({...hItem(d.h,64),gap:24});it.push(pItem(d.p));
   }else if(d.type==='tower'){
-    const lay=towerLayout(d.books,d.prep||d.books.map(()=>({img:null}))),tl=lay.tl,Ht=1040;
+    const lay=towerBest(d.books,d.prep||d.books.map(()=>({img:null})),VW-120,1040),tl=lay.tl,Ht=1040;
     it.push({h:Ht+20,gap:22,draw:(y,lt)=>towerDraw(ctx,lay,lt,60,y,VW-120,Ht,VF.d)});
     it.push({h:110,gap:16,draw:(y,lt)=>{
       const a=vEase((lt-tl.end)/.6);if(a<=0)return;
@@ -6096,10 +6096,10 @@ function twDom(th){if(!th)return null;const d=th.d,bk=new Map();
   const r=best.r/best.n,g=best.g/best.n,bl=best.b/best.n,lum=(.299*r+.587*g+.114*bl)/255;
   return {bg:`rgb(${r|0},${g|0},${bl|0})`,fg:lum>.6?'#2a1f16':'#fbf4e6'}}
 /* ---------- 共用配置：每一本的尺寸、位置、反向、封面帶 ---------- */
-function towerLayout(list,prep){
+function towerLayout(list,prep,colsWant){
   const n=list.length,tl=towerTimeline(n);
   const g=n<=8?1.35:n<=16?1.15:1;               /* 書少時書本厚一點，構圖才不會太瘦 */
-  const cols=n<=50?1:n<=100?2:3,per=Math.ceil(n/cols),Ls=cols===1?1:cols===2?.74:.62;
+  const cols=colsWant||(n<=50?1:n<=100?2:3),per=Math.ceil(n/cols),Ls=cols===1?1:cols===2?.74:.62;
   let prev=0,yb=0,maxL=0;const ybs=[];
   const items=list.map((b,k)=>{const col=Math.floor(k/per);if(k%per===0){prev=0;yb=0}
     const p=prep[k]||{img:null},h=twHash((b.title||'')+'#'+k),r=(h>>>3)%1000/1000;
@@ -6127,6 +6127,9 @@ function towerLayout(list,prep){
   items.forEach(it=>{it.isTop=tops.has(it.k);it.top=H-it.yb-it.T+ext;it.left=20+it.col*(CW-40)+(CW-it.L)/2+it.dx});
   return {items,w:W+40,h:H+ext,tl,n,cols};
 }
+function towerBest(list,prep,aw,ah){const n=list.length;let best=null,bs=-1;
+  for(let c=1;c<=3;c++){if(c>1&&n/c<10)break;const lay=towerLayout(list,prep,c),sc=towerFit(lay,aw,ah)*(1-.05*(c-1));if(sc>bs){bs=sc;best=lay}}
+  return best}
 function towerFit(lay,aw,ah,cap=1.25){return Math.max(.05,Math.min(aw/lay.w,ah/Math.max(1,lay.h+20),cap))}
 
 /* ---------- 網頁（DOM/CSS） ---------- */
@@ -6144,8 +6147,8 @@ async function towerMount(){
   const still=reduceMotion();
   let prep;try{prep=await towerPrepare(list)}catch(_){prep=list.map(()=>({img:null}))}
   if(tok!==twTok||!el.isConnected)return;
-  const lay=towerLayout(list,prep),tl=lay.tl;
-  const ah=Math.round(Math.max(220,Math.min(innerHeight*.56,600))),aw=Math.max(200,el.clientWidth-8),s=towerFit(lay,aw,ah);
+  const ah=Math.round(Math.max(220,Math.min(innerHeight*.56,600))),aw=Math.max(200,el.clientWidth-8);
+  const lay=towerBest(list,prep,aw,ah),tl=lay.tl,s=towerFit(lay,aw,ah);
   const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round(lay.w*s),chh=Math.round((lay.h+20)*s);
   el.style.height=chh+'px';
   el.innerHTML=`<canvas class="twcv" style="display:block;margin:0 auto;width:${cw}px;height:${chh}px" width="${Math.round(cw*dpr)}" height="${Math.round(chh*dpr)}"></canvas>`;
