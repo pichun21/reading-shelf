@@ -6096,7 +6096,7 @@ function towerLayout(list,prep){
   let prev=0,yb=0,maxL=0;
   const items=list.map((b,k)=>{
     const p=prep[k]||{img:null},h=twHash((b.title||'')+'#'+k),r=(h>>>3)%1000/1000;
-    const L=Math.round(640+((h>>>2)%8)*16+(((h>>>7)%5)-2)*8),T=Math.round((34+((h>>>5)%7)*4)*g);
+    const L=Math.round(640+((h>>>2)%8)*16+(((h>>>7)%5)-2)*8),T=Math.round((n>24?40+((h>>>5)%7)*1.6:34+((h>>>5)%7)*4)*g);
     let dx=prev*.4+(r-.5)*60;dx=Math.max(-42,Math.min(42,dx));prev=dx;
     const pw=Math.round((T*1.1+L*.04)*.68),fw=L-pw,lip=Math.max(2,T*.072),rad=Math.min(T*.4,16);
     let iw=0,by=50,sc=`hsl(${hue(b.title)} 30% 36%)`,soft=0;
