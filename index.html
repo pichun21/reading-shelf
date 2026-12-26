@@ -381,6 +381,11 @@ button.chip:hover{border-color:var(--ink-soft);color:var(--ink)}
 .slide .btn{background:#f1e9d8;color:#0d1112;border-color:#f1e9d8}
 .review .rvideo{position:absolute;top:calc(34px + env(safe-area-inset-top,0px));left:12px;z-index:4;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(241,233,216,.3);color:#f1e9d8;font-size:13px;background:rgba(13,17,18,.4)}
 .review .rvideo svg{width:18px;height:18px}
+.review .rshelf{left:auto;right:56px}
+.sx-grid{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+.sx-grid img{height:min(52vh,460px);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);scroll-snap-align:center;flex:none}
+.sx-grid.long{max-height:60vh;overflow:auto;justify-content:center}.sx-grid.long img{height:auto;width:min(100%,380px)}
+.sx-wait{color:var(--ink-soft);padding:30px 0;text-align:center;width:100%}
 .review .rvideo:hover{background:rgba(241,233,216,.12)}
 .page-r .author .person{display:inline-flex;align-items:baseline;gap:4px;color:inherit;border-bottom:1px dashed color-mix(in srgb,var(--ink-soft) 60%,transparent);padding:0 1px;line-height:1.5}
 .page-r .author .person:hover{color:var(--accent);border-bottom-color:var(--accent)}
@@ -1944,6 +1949,7 @@ html[data-stage="display"] .so-shelf{display:none}
     <div class="progress" id="rvProgress"></div>
     <button type="button" class="rclose" id="rvClose" aria-label="關閉回顧">×</button>
     <button type="button" class="rvideo" id="rvVideo" aria-label="把回顧存成影片"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span>存成影片</span></button>
+    <button type="button" class="rvideo rshelf" id="rvShelf" aria-label="存成書櫃圖"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 9h18M3 15h18M7 5.5v3M10 5.5v3M14 11v4M17 11v4"/></svg><span>書櫃圖</span></button>
     <button type="button" class="tap l" id="rvPrev" aria-label="上一頁"></button>
     <button type="button" class="tap r" id="rvNext" aria-label="下一頁"></button>
     <div id="rvSlide"></div>
@@ -2109,6 +2115,17 @@ html[data-stage="display"] .so-shelf{display:none}
         <a class="btn" id="vDownload" download>下載影片</a>
       </div>
       <p class="vnote" id="vNote">影片沒有聲音，發佈時可以在 IG 裡挑一首配樂。</p>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="sxBox" class="bottom" aria-label="存成書櫃圖">
+  <div class="sheet vsheet">
+    <div class="sheet-head"><div style="flex:1"><h3>存成書櫃圖</h3><p id="sxInfo">把這一年的書櫃畫成圖片。</p></div><button type="button" class="x" id="sxClose" aria-label="關閉">×</button></div>
+    <div class="sheet-body">
+      <div class="seg" id="sxKinds" style="margin-bottom:12px"><button type="button" data-k="post" class="on">貼文 4:5</button><button type="button" data-k="story">限時動態 9:16</button><button type="button" data-k="year">整年長圖</button></div>
+      <div class="sx-grid" id="sxGrid"></div>
+      <div class="vacts"><button type="button" class="btn primary" id="sxSave">全部存到相簿</button></div>
     </div>
   </div>
 </dialog>
@@ -5594,6 +5611,112 @@ async function openReviewVideo(){
   }
 }
 $('rvVideo').onclick=openReviewVideo;
+/* ---------- 匯出書櫃圖：IG 輪播 4:5／限時動態 9:16／整年長圖 ---------- */
+const SX={W:1080,cw:196,ch:280,gap:22,per:4,rowH:358,top:118,side:54};
+function sxRows(y){
+  const dir=shelfDirNow(),g=groupByMonth(yearBooks(y)),gs=(dir==='new'?g:[...g].reverse()).map(m=>({...m,items:dir==='new'?[...m.items].reverse():m.items}));
+  const rows=[];gs.forEach(m=>{for(let i=0;i<m.items.length;i+=SX.per)rows.push({m,first:i===0,items:m.items.slice(i,i+SX.per)})});
+  return {gs,rows};
+}
+function sxPages(rows,cap){/* 依月份分頁：同一個月盡量不拆開，每頁最多 cap 層 */
+  const pages=[];let cur=[];const byM=[];rows.forEach(r=>{if(r.first)byM.push([]);byM[byM.length-1].push(r)});
+  byM.forEach(mr=>{if(cur.length&&cur.length+mr.length>cap){pages.push(cur);cur=[]}
+    if(mr.length>cap){for(let i=0;i<mr.length;i+=cap){const part=mr.slice(i,i+cap);if(part.length===cap){pages.push(part)}else cur=part}}else cur=cur.concat(mr)});
+  if(cur.length)pages.push(cur);return pages;
+}
+function sxWood(ctx,x,y,w,h,seed){
+  let g=ctx.createLinearGradient(x,y,x+w,y);g.addColorStop(0,'#8a5a2e');g.addColorStop(.5,'#a06a38');g.addColorStop(1,'#87572b');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+  let r=seed||7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  for(let i=0;i<70;i++){const gx=x+rnd()*w,a=.04+rnd()*.08;ctx.strokeStyle=rnd()<.5?`rgba(60,32,10,${a})`:`rgba(255,220,170,${a*.6})`;ctx.lineWidth=1+rnd()*3;ctx.beginPath();ctx.moveTo(gx,y);
+    for(let yy=y;yy<=y+h;yy+=40)ctx.lineTo(gx+Math.sin(yy/90+i)*3*rnd(),yy);ctx.stroke()}
+  ctx.restore();
+}
+function sxBoard(ctx,x,y,w){
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=18;ctx.shadowOffsetY=10;
+  const g=ctx.createLinearGradient(0,y,0,y+34);g.addColorStop(0,'#d9a66a');g.addColorStop(.25,'#c38c52');g.addColorStop(1,'#9c6a38');ctx.fillStyle=g;ctx.fillRect(x,y,w,34);ctx.restore();
+  ctx.fillStyle='rgba(255,236,200,.35)';ctx.fillRect(x,y,w,2);
+}
+function sxPlaque(ctx,x,y,txt){
+  ctx.save();ctx.font=`500 24px ${VF.b}`;const tw=ctx.measureText(txt).width,w=tw+44,h=36;
+  ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;ctx.fillStyle='#f3e6c8';twRR(ctx,x,y,w,h,[8,8,8,8]);ctx.fill();ctx.shadowColor='transparent';
+  ctx.strokeStyle='rgba(120,80,40,.35)';ctx.lineWidth=1.5;twRR(ctx,x+3,y+3,w-6,h-6,[6,6,6,6]);ctx.stroke();
+  ctx.fillStyle='#8a6a3a';[x+11,x+w-11].forEach(cx=>{ctx.beginPath();ctx.arc(cx,y+h/2,3,0,7);ctx.fill()});
+  ctx.fillStyle='#3b2a18';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(txt,x+w/2,y+h/2+1);ctx.restore();
+}
+function sxCover(ctx,b,img,x,y,w,h){
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=16;ctx.shadowOffsetX=5;ctx.shadowOffsetY=6;ctx.fillStyle='#ddd';twRR(ctx,x,y,w,h,[3,6,6,3]);ctx.fill();ctx.restore();
+  ctx.save();twRR(ctx,x,y,w,h,[3,6,6,3]);ctx.clip();
+  if(img){const r=Math.max(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*r,ih=img.naturalHeight*r;ctx.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih)}
+  else{const [hh,ss,ll]=spineHue(b);ctx.fillStyle=`hsl(${hh} ${ss}% ${ll+8}%)`;ctx.fillRect(x,y,w,h);ctx.fillStyle='#fbf4e6';ctx.font=`700 26px ${VF.d}`;ctx.textAlign='center';ctx.textBaseline='middle';
+    const t=[...spineTitle(b.title)];const lines=[];for(let i=0;i<t.length&&lines.length<5;i+=5)lines.push(t.slice(i,i+5).join(''));lines.forEach((l,i)=>ctx.fillText(l,x+w/2,y+h/2+(i-(lines.length-1)/2)*34))}
+  let g=ctx.createLinearGradient(x,0,x+22,0);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(.4,'rgba(255,255,255,.18)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(x,y,22,h);
+  g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(255,255,255,.08)');g.addColorStop(1,'rgba(0,0,0,.12)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+  ctx.restore();
+  if(b.series&&String(b.seriesNo||'').trim()){const t=String(b.seriesNo).trim().slice(0,3);ctx.save();ctx.font=`700 24px ${VF.d}`;const bw=Math.max(54,ctx.measureText(t).width+30);
+    ctx.fillStyle='rgba(120,86,40,.92)';twRR(ctx,x+12,y+h-58,bw,44,[22,22,22,22]);ctx.fill();ctx.strokeStyle='#e8cf96';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fbefd2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x+12+bw/2,y+h-35);ctx.restore()}
+}
+function sxRibbon(ctx,x,y){ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=4;ctx.shadowOffsetY=2;ctx.fillStyle='#c0213a';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+22,y);ctx.lineTo(x+22,y+64);ctx.lineTo(x+11,y+52);ctx.lineTo(x,y+64);ctx.closePath();ctx.fill();ctx.restore()}
+function sxDraw(ctx,H,rows,imgs,head,assets,cfg){
+  const W=SX.W,C=cfg||SX;ctx.fillStyle='#e6e9e2';ctx.fillRect(0,0,W,H);
+  /* 標題 */
+  ctx.fillStyle='#2c3330';ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.font=`700 46px ${VF.d}`;ctx.fillText(head.title,SX.side,78);
+  ctx.textAlign='right';ctx.font=`500 26px ${VF.b}`;ctx.fillStyle='#6b726d';ctx.fillText(head.right,W-SX.side,74);
+  /* 書櫃 */
+  const RH=Math.min(C.rowH*1.3,Math.max(C.rowH,(H-SX.top-70-110)/rows.length)),fx=SX.side-24,fw=W-2*(SX.side-24),bodyH=rows.length*RH+28,fh=bodyH+40,fy=SX.top+Math.max(0,(H-SX.top-110-fh)/2);
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=30;ctx.shadowOffsetY=14;ctx.fillStyle='#7a4c24';ctx.fillRect(fx,fy,fw,fh);ctx.restore();
+  sxWood(ctx,fx,fy,fw,fh,11);
+  const ix=fx+26,iw=fw-52,iy=fy+30;
+  sxWood(ctx,ix,iy,iw,bodyH,29);ctx.fillStyle='rgba(30,14,4,.28)';ctx.fillRect(ix,iy,iw,bodyH);
+  let g=ctx.createLinearGradient(0,iy,0,iy+60);g.addColorStop(0,'rgba(0,0,0,.4)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(ix,iy,iw,60);
+  /* 頂板 */
+  g=ctx.createLinearGradient(0,fy-14,0,fy+16);g.addColorStop(0,'#d7a468');g.addColorStop(1,'#a8743f');ctx.fillStyle=g;ctx.fillRect(fx-14,fy-14,fw+28,30);
+  rows.forEach((r,ri)=>{
+    const by=iy+ri*RH+RH-34,cy=by-C.ch,tot=SX.per*C.cw+(SX.per-1)*C.gap,x0=ix+(iw-tot)/2;
+    r.items.forEach((b,i)=>sxCover(ctx,b,imgs.get(b.id),x0+i*(C.cw+C.gap),cy,C.cw,C.ch));
+    sxBoard(ctx,ix,by,iw);
+    r.items.forEach((b,i)=>{if(b.favorite)sxRibbon(ctx,x0+i*(C.cw+C.gap)+C.cw*.62,by-10)});
+    if(r.first)sxPlaque(ctx,x0+(ri%2?tot-180:0),by+16,`${monthNum(r.m.month)||r.m.month}月 · ${r.m.items.length}本`);
+  });
+  /* 頁尾 logo */
+  const ly=H-46;ctx.textAlign='center';
+  if(assets&&assets.word){if(!assets.wordDark){const w=document.createElement('canvas');w.width=assets.word.width;w.height=assets.word.height;const c=w.getContext('2d');c.drawImage(assets.word,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#2c3330';c.fillRect(0,0,w.width,w.height);assets.wordDark=w}
+    const lh=40,lw=assets.word.width/assets.word.height*lh;const ih=assets.icon?46:0,iw2=assets.icon?ih*assets.icon.naturalWidth/assets.icon.naturalHeight:0,all=iw2+12+lw,sx=(W-all)/2;
+    if(assets.icon)ctx.drawImage(assets.icon,sx,ly-ih/2-4,iw2,ih);ctx.drawImage(assets.wordDark,sx+iw2+12,ly-lh/2-4,lw,lh)}
+  else{ctx.fillStyle='#2c3330';ctx.font=`700 30px ${VF.d}`;ctx.fillText('頁間日子 Pages Between Days',W/2,ly)}
+}
+let sxState=null;
+async function openShelfExport(){
+  const y=currentYear,{gs,rows}=sxRows(y);if(!rows.length){toast('這一年還沒有書');return}
+  $('sxBox').showModal();$('sxGrid').innerHTML='<p class="sx-wait">正在畫書櫃…</p>';
+  const assets=await vAssets([]);const imgs=new Map();
+  await Promise.all(gs.flatMap(m=>m.items).map(async b=>{if(b.cover)imgs.set(b.id,await vLoadImg(b.cover))}));
+  try{await Promise.race([Promise.all([`700 46px ${VF.d}`,`500 26px ${VF.b}`].map(f=>document.fonts.load(f,'0123456789月本我的書櫃這一年讀了頁')) ),new Promise(r=>setTimeout(r,4000))])}catch(e){}
+  sxState={y,rows,imgs,assets,total:gs.reduce((a,m)=>a+m.items.length,0),kind:sxState?.kind||'post'};
+  sxRender();
+}
+function sxRender(){
+  const S=sxState;if(!S)return;document.querySelectorAll('#sxKinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.kind));
+  const H0=S.kind==='post'?1350:S.kind==='story'?1920:0;
+  const cfg=S.kind==='post'?{cw:176,ch:252,gap:30,rowH:318}:{cw:196,ch:280,gap:22,rowH:358};
+  let pages;if(S.kind==='year')pages=[S.rows];else{const cap=Math.max(1,Math.floor((H0-SX.top-70-110)/cfg.rowH));pages=sxPages(S.rows,cap)}
+  S.canvases=pages.map((rows,i)=>{const H=H0||SX.top+rows.length*cfg.rowH+28+40+130;const c=document.createElement('canvas');c.width=SX.W;c.height=H;
+    const right=pages.length>1?`${i+1} / ${pages.length}`:`共 ${S.total} 本`;sxDraw(c.getContext('2d'),H,rows,S.imgs,{title:`${S.y} 我的書櫃`,right},S.assets,cfg);return c});
+  $('sxGrid').innerHTML='';$('sxGrid').classList.toggle('long',S.kind==='year');
+  S.canvases.forEach(c=>{const im=new Image();im.src=c.toDataURL('image/jpeg',.9);$('sxGrid').appendChild(im)});
+  $('sxInfo').textContent=S.kind==='year'?`整年 ${S.total} 本，一張長圖。`:`共 ${S.canvases.length} 張，依月份分頁。`;
+}
+async function sxSave(){
+  const S=sxState;if(!S||!S.canvases)return;
+  const files=await Promise.all(S.canvases.map((c,i)=>new Promise(r=>c.toBlob(bl=>r(new File([bl],`${S.y}-書櫃-${S.kind}-${i+1}.jpg`,{type:'image/jpeg'})),'image/jpeg',.93))));
+  if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});return}catch(e){if(e&&e.name==='AbortError')return}}
+  files.forEach((f,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},i*350));
+}
+$('rvShelf').onclick=openShelfExport;
+$('sxClose').onclick=()=>$('sxBox').close();
+$('sxSave').onclick=sxSave;
+$('sxKinds').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b||!sxState)return;sxState.kind=b.dataset.k;sxRender()};
+
 $('vClose').onclick=()=>$('videoBox').close();
 $('videoBox').addEventListener('close',()=>{vJob++;const p=$('vPlayer');p.pause();if($('reviewBox').open&&rvIdx<rvSlides.length-1){clearTimeout(rvTimer);rvTimer=setTimeout(()=>rvGo(1),RV_DUR)}});
 
