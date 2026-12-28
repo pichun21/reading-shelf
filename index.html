@@ -495,6 +495,12 @@ button.chip:hover{border-color:var(--ink-soft);color:var(--ink)}
 .site-foot nav{display:flex;gap:8px;align-items:center}
 .site-foot a{color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px}
 .site-foot a:hover{color:var(--accent)}
+.site-foot .made-by{display:inline-flex;align-items:center;gap:8px;text-decoration:none;opacity:.85}
+.site-foot .made-by:hover{opacity:1}
+.site-foot .made-by img{height:20px;width:auto;display:block}
+.site-foot .made-by .nd-d{display:none}
+html[data-theme="dark"] .site-foot .made-by .nd-l{display:none}
+html[data-theme="dark"] .site-foot .made-by .nd-d{display:block}
 .imp-fix{display:flex;flex-direction:column;gap:8px;margin:10px 0;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--brass) 45%,transparent);background:color-mix(in srgb,var(--brass) 10%,transparent);font-size:14px}
 .imp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .imp-y{display:flex;gap:6px;align-items:center}
@@ -1793,8 +1799,9 @@ html[data-stage="display"] .so-shelf{display:none}
   <div id="storageNotice" class="notice" hidden>目前無法使用瀏覽器的儲存空間，這次的修改在重新整理後不會保留。</div>
   <footer class="site-foot">
     <p>頁間日子 Pages Between Days：記錄每一本讀過的書，書只存在你的瀏覽器，或你自己的 Google 雲端硬碟。</p>
-    <p class="copy">© 2026 needtodeco. All rights reserved.</p>
-    <nav><a href="pages-between-days.html">關於頁間日子</a><span>·</span><a href="pages-between-days.html#privacy">隱私權說明</a></nav>
+    <nav><a href="https://needtodeco.com/">← 回到作品集</a><span>·</span><a href="pages-between-days.html">關於頁間日子</a><span>·</span><a href="pages-between-days.html#privacy">隱私權說明</a></nav>
+    <a class="made-by" href="https://needtodeco.com/" aria-label="由 need to deco. 製作"><span>Made by</span><img class="nd-l" src="icons/needtodeco.png" alt="need to deco." width="131" height="28"><img class="nd-d" src="icons/needtodeco-white.png" alt="" width="131" height="28"></a>
+    <p class="copy">© 2026 need to deco. All rights reserved.</p>
   </footer>
 </div>
 
