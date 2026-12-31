@@ -2889,6 +2889,7 @@ function openEditor(b=null,opts={}){
   $('bookMonthCustom').value='';setMonth(defMonth);
   editTags=[...(b?.tags||[])];renderTags();
   $('bookFav').checked=!!b?.favorite;editFeel=normFeel(b?.feel);renderFeelChips();
+  $('bookFav').onchange=()=>{if($('bookFav').checked&&!editFeel){editFeel='好看';renderFeelChips()}};
   $('bookNote').value=b?.note||'';
   $('bookCoverFile').value='';$('formErr').hidden=true;
   updatePreview();$('skipBatch').hidden=!batchModeActive;
@@ -3618,7 +3619,7 @@ function renderFeelChips(){
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{editFeel=editFeel===b.dataset.f?'':b.dataset.f;renderFeelChips()});
 }
 function feelStats(list){
-  const c={};FEELS.forEach(f=>c[f]=0);let n=0;list.forEach(b=>{const f=normFeel(b.feel);if(f){c[f]++;n++}});return {c,n};
+  const c={};FEELS.forEach(f=>c[f]=0);let n=0;list.forEach(b=>{const f=normFeel(b.feel)||(b.favorite?'好看':'');if(f){c[f]++;n++}});return {c,n};
 }
 
 /* ================= 書摘與金句卡 ================= */
