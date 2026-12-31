@@ -5243,7 +5243,8 @@ function vWithTower(data){
     if(d.type==='end'){out.push({type:'badges',k:'解鎖的成就',badges:F.badges,h:`這一年，你解鎖了 ${F.badges.length} 枚徽章`,p:`${rvTitle(n)}，辛苦了。`})}
     out.push(d);
     if(d.type==='count'){
-      if(n>=3)out.push({type:'cwall',k:'這一年的書',books:list.slice(0,48),p:n>48?`一共 ${n} 本，這裡先放上前 48 本。`:'每一本，都在這裡了。'});
+      if(n>=3){const pg=Math.ceil(n/48),per=Math.ceil(n/pg);for(let i=0;i<pg;i++){const bs=list.slice(i*per,(i+1)*per);
+        out.push({type:'cwall',k:pg>1?`這一年的書　${i+1}／${pg}`:'這一年的書',books:bs,p:pg>1?`一共 ${n} 本，這是第 ${i*per+1}～${i*per+bs.length} 本。`:'每一本，都在這裡了。',dur:pg>1?3.2:undefined})}}
       out.push({type:'tower',k:'疊起來有多高',books:list,n,cm,p:`共 ${n} 本書（每本以 ${TW_PAGE_CM} 公分計算）\n${cmp}。`,dur:tl.total});
     }
     if(d.type==='bars'&&F.run.bestRun>=3)out.push({type:'streak',k:'一路讀下來',c:F.c,run:F.run,h:`連續 ${F.run.bestRun} 個月，都有書陪著你`,p:`從 ${F.run.runStart} 月到 ${F.run.runEnd} 月，沒有一個月空過。`});
@@ -5417,7 +5418,7 @@ function vChrome(ctx,assets,slides,t){
 
 function vLayout(ctx,data,imgs){
   let t=0;
-  return data.map((d,i)=>{const dur=i===data.length-1?V_LAST:d.type==='tower'?d.dur:V_SLIDE;const items=vSlideItems(ctx,d,imgs);
+  return data.map((d,i)=>{const dur=i===data.length-1?V_LAST:(d.dur||V_SLIDE);const items=vSlideItems(ctx,d,imgs);
     const H=items.reduce((a,b,j)=>a+b.h+(j<items.length-1?(b.gap??40):0),0);
     const s={d,items,H,t0:t,dur};t+=dur-(i<data.length-1?V_X:0);return s});
 }
@@ -5619,6 +5620,11 @@ async function openReviewVideo(){
 }
 $('rvVideo').onclick=openReviewVideo;
 /* ---------- 匯出書櫃圖：IG 輪播 4:5／限時動態 9:16／整年長圖 ---------- */
+const SX_PAL={
+  oak:{frame:'#7a4c24',wood:['#8a5a2e','#a06a38','#87572b'],dark:'rgba(60,32,10,',lite:'rgba(255,220,170,',board:['#d9a66a','#c38c52','#9c6a38'],top:['#d7a468','#a8743f'],shade:.28,pl:'#f3e6c8',plt:'#3b2a18',pld:'#8a6a3a'},
+  walnut:{frame:'#2f1c10',wood:['#4a2e1b','#5b3a24','#452a18'],dark:'rgba(20,8,2,',lite:'rgba(255,200,150,',board:['#8a6040','#6e4a30','#4a3020'],top:['#8a6040','#5b3a24'],shade:.34,pl:'#d3ae62',plt:'#2b1d07',pld:'#5a4116'},
+  nordic:{frame:'#cfcbbf',wood:['#e4e0d4','#ece9df','#e0dccf'],dark:'rgba(120,110,90,',lite:'rgba(255,255,255,',board:['#fbf9f3','#efece3','#d6d2c6'],top:['#fbf9f3','#dcd8cb'],shade:.06,pl:'#ffffff',plt:'#3a3f3d',pld:'#9aa09c'}};
+let SXP=SX_PAL.oak;
 const SX={W:1080,cw:196,ch:280,gap:22,per:4,rowH:358,top:118,side:54};
 function sxRows(y){
   const dir=shelfDirNow(),g=groupByMonth(yearBooks(y)),gs=(dir==='new'?g:[...g].reverse()).map(m=>({...m,items:dir==='new'?[...m.items].reverse():m.items}));
@@ -5628,24 +5634,24 @@ function sxRows(y){
 }
 function sxPages(rows,cap){const pages=[];for(let i=0;i<rows.length;i+=cap)pages.push(rows.slice(i,i+cap));return pages}
 function sxWood(ctx,x,y,w,h,seed){
-  let g=ctx.createLinearGradient(x,y,x+w,y);g.addColorStop(0,'#8a5a2e');g.addColorStop(.5,'#a06a38');g.addColorStop(1,'#87572b');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+  let g=ctx.createLinearGradient(x,y,x+w,y);g.addColorStop(0,SXP.wood[0]);g.addColorStop(.5,SXP.wood[1]);g.addColorStop(1,SXP.wood[2]);ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
   let r=seed||7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
-  for(let i=0;i<70;i++){const gx=x+rnd()*w,a=.04+rnd()*.08;ctx.strokeStyle=rnd()<.5?`rgba(60,32,10,${a})`:`rgba(255,220,170,${a*.6})`;ctx.lineWidth=1+rnd()*3;ctx.beginPath();ctx.moveTo(gx,y);
+  for(let i=0;i<70;i++){const gx=x+rnd()*w,a=.04+rnd()*.08;ctx.strokeStyle=rnd()<.5?`${SXP.dark}${a})`:`${SXP.lite}${a*.6})`;ctx.lineWidth=1+rnd()*3;ctx.beginPath();ctx.moveTo(gx,y);
     for(let yy=y;yy<=y+h;yy+=40)ctx.lineTo(gx+Math.sin(yy/90+i)*3*rnd(),yy);ctx.stroke()}
   ctx.restore();
 }
 function sxBoard(ctx,x,y,w){
   ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=18;ctx.shadowOffsetY=10;
-  const g=ctx.createLinearGradient(0,y,0,y+34);g.addColorStop(0,'#d9a66a');g.addColorStop(.25,'#c38c52');g.addColorStop(1,'#9c6a38');ctx.fillStyle=g;ctx.fillRect(x,y,w,34);ctx.restore();
+  const g=ctx.createLinearGradient(0,y,0,y+34);g.addColorStop(0,SXP.board[0]);g.addColorStop(.25,SXP.board[1]);g.addColorStop(1,SXP.board[2]);ctx.fillStyle=g;ctx.fillRect(x,y,w,34);ctx.restore();
   ctx.fillStyle='rgba(255,236,200,.35)';ctx.fillRect(x,y,w,2);
 }
 function sxPlaque(ctx,x,y,txt){
   ctx.save();ctx.font=`500 22px ${VF.b}`;const tw=ctx.measureText(txt).width,w=tw+36,h=34;
-  ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;ctx.fillStyle='#f3e6c8';twRR(ctx,x,y,w,h,[8,8,8,8]);ctx.fill();ctx.shadowColor='transparent';
+  ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;ctx.fillStyle=SXP.pl;twRR(ctx,x,y,w,h,[8,8,8,8]);ctx.fill();ctx.shadowColor='transparent';
   ctx.strokeStyle='rgba(120,80,40,.35)';ctx.lineWidth=1.5;twRR(ctx,x+3,y+3,w-6,h-6,[6,6,6,6]);ctx.stroke();
-  ctx.fillStyle='#8a6a3a';[x+11,x+w-11].forEach(cx=>{ctx.beginPath();ctx.arc(cx,y+h/2,3,0,7);ctx.fill()});
-  ctx.fillStyle='#3b2a18';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(txt,x+w/2,y+h/2+1);ctx.restore();
+  ctx.fillStyle=SXP.pld;[x+11,x+w-11].forEach(cx=>{ctx.beginPath();ctx.arc(cx,y+h/2,3,0,7);ctx.fill()});
+  ctx.fillStyle=SXP.plt;ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(txt,x+w/2,y+h/2+1);ctx.restore();
 }
 function sxCover(ctx,b,img,x,y,w,h){
   ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=16;ctx.shadowOffsetX=5;ctx.shadowOffsetY=6;ctx.fillStyle='#ddd';twRR(ctx,x,y,w,h,[3,6,6,3]);ctx.fill();ctx.restore();
@@ -5667,13 +5673,13 @@ function sxDraw(ctx,H,rows,imgs,head,assets,cfg){
   ctx.textAlign='right';ctx.font=`500 26px ${VF.b}`;ctx.fillStyle='#6b726d';ctx.fillText(head.right,W-SX.side,74);
   /* 書櫃 */
   const RH=Math.min(C.rowH*1.3,Math.max(C.rowH,(H-SX.top-70-110)/rows.length)),fx=SX.side-24,fw=W-2*(SX.side-24),bodyH=rows.length*RH+28,fh=bodyH+40,fy=SX.top+Math.max(0,(H-SX.top-110-fh)/2);
-  ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=30;ctx.shadowOffsetY=14;ctx.fillStyle='#7a4c24';ctx.fillRect(fx,fy,fw,fh);ctx.restore();
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=30;ctx.shadowOffsetY=14;ctx.fillStyle=SXP.frame;ctx.fillRect(fx,fy,fw,fh);ctx.restore();
   sxWood(ctx,fx,fy,fw,fh,11);
   const ix=fx+26,iw=fw-52,iy=fy+30;
-  sxWood(ctx,ix,iy,iw,bodyH,29);ctx.fillStyle='rgba(30,14,4,.28)';ctx.fillRect(ix,iy,iw,bodyH);
+  sxWood(ctx,ix,iy,iw,bodyH,29);ctx.fillStyle=`rgba(30,14,4,${SXP.shade})`;ctx.fillRect(ix,iy,iw,bodyH);
   let g=ctx.createLinearGradient(0,iy,0,iy+60);g.addColorStop(0,'rgba(0,0,0,.4)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(ix,iy,iw,60);
   /* 頂板 */
-  g=ctx.createLinearGradient(0,fy-14,0,fy+16);g.addColorStop(0,'#d7a468');g.addColorStop(1,'#a8743f');ctx.fillStyle=g;ctx.fillRect(fx-14,fy-14,fw+28,30);
+  g=ctx.createLinearGradient(0,fy-14,0,fy+16);g.addColorStop(0,SXP.top[0]);g.addColorStop(1,SXP.top[1]);ctx.fillStyle=g;ctx.fillRect(fx-14,fy-14,fw+28,30);
   rows.forEach((r,ri)=>{
     const by=iy+ri*RH+RH-34,cy=by-C.ch,tot=SX.per*C.cw+(SX.per-1)*C.gap,x0=ix+(iw-tot)/2;
     r.items.forEach((b,i)=>sxCover(ctx,b,imgs.get(b.id),x0+i*(C.cw+C.gap),cy,C.cw,C.ch));
@@ -5699,7 +5705,7 @@ async function openShelfExport(){
   sxRender();
 }
 function sxRender(){
-  const S=sxState;if(!S)return;document.querySelectorAll('#sxKinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.kind));
+  const S=sxState;if(!S)return;SXP=SX_PAL[caseTheme]||SX_PAL.oak;document.querySelectorAll('#sxKinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.kind));
   const H0=S.kind==='post'?1350:S.kind==='story'?1920:0;
   const cfg=S.kind==='post'?{cw:176,ch:252,gap:30,rowH:318}:{cw:196,ch:280,gap:22,rowH:358};
   let pages;if(S.kind==='year')pages=[S.rows];else{const cap=Math.max(1,Math.floor((H0-SX.top-70-110)/cfg.rowH));pages=sxPages(S.rows,cap)}
@@ -6450,7 +6456,7 @@ function dsBal(t,cols){
   for(let i=0;i<a.length;i+=per)o.push(esc(a.slice(i,i+per).join('')));
   return o.join('<br>');
 }
-function dsSpine(b,i){
+function dsSpine(b,i,no){
   const t=spineTitle(b.title),h=hue(b.title);
   const au=String(b.author||'').split(/[、,，\/／&＆]/)[0].trim().slice(0,5);
   const ht=292+(h%6)*8,fit=dsFit(t,ht,!!au),avail=ht-112-(au?84:0);
@@ -6459,7 +6465,7 @@ function dsSpine(b,i){
   dsColor(b);
   const c=dsCol.get(b.id),[hh,ss,ll]=spineHue(b);
   const bg=c?c.bg:`hsl(${hh} ${ss}% ${ll+8}%)`,fg=c?c.fg:'#fbf4e6';
-  const num=String(i+1).padStart(2,'0');
+  const num=String(no||i+1).padStart(2,'0');
   return `<button type="button" class="dbk" data-id="${esc(b.id)}" data-i="${i}" data-t="${esc(b.title)}" data-a="${esc(b.author||'')}" style="--w:${w}px;--h:${ht}px;--lean:${lean}deg" aria-label="《${esc(b.title)}》"><span class="dsp" style="--bg:${bg};--fg:${fg}"><span class="dt" style="font-size:${fit.f}px;height:${avail}px">${dsBal(fit.txt,fit.cols)}</span>${au?`<i class="dl"></i><span class="da">${esc(au)}</span>`:''}<i class="dl"></i><span class="dn">${num}</span></span></button>`;
 }
 function renderDisplay(st){
@@ -6467,7 +6473,7 @@ function renderDisplay(st){
   syncSortRow();syncShowRow();applyCase();syncOpts();
   if(!books.length){st.innerHTML=`<div class="empty welcome"><p>歡迎來到頁間日子。書架還是空的，從這裡開始：</p><div class="welcome-acts"><button type="button" class="btn primary" id="wAdd">放上第一本書</button></div></div>`;const w=$('wAdd');if(w)w.onclick=()=>openEditor();return}
   if(!list.length){st.innerHTML=`<div class="empty">${currentYear} 年的書架還空著。<br><button type="button" class="btn primary" id="emptyAdd">放上第一本書</button></div>`;$('emptyAdd').onclick=()=>openEditor();return}
-  st.innerHTML=`<div class="dwrap" id="dwrap"><div class="bookcase dcase" id="dcase"><div class="dscroll" id="dscroll"><div class="drow">${list.map((b,i)=>dsSpine(b,i)).join('')}</div></div><button type="button" class="dnav l" aria-label="往左" hidden>‹</button><button type="button" class="dnav r" aria-label="往右" hidden>›</button></div><div class="dcap" id="dcap" aria-live="polite"></div><div class="dhint">${list.length} 本・左右滑動選書，點一下抽出來</div></div>`;
+  st.innerHTML=`<div class="dwrap" id="dwrap"><div class="bookcase dcase" id="dcase"><div class="dscroll" id="dscroll"><div class="drow">${list.map((b,i)=>dsSpine(b,i,shelfDirNow()==='new'?list.length-i:i+1)).join('')}</div></div><button type="button" class="dnav l" aria-label="往左" hidden>‹</button><button type="button" class="dnav r" aria-label="往右" hidden>›</button></div><div class="dcap" id="dcap" aria-live="polite"></div><div class="dhint">${list.length} 本・左右滑動選書，點一下抽出來</div></div>`;
   dsBind($('dcase'));
 }
 function dsSelect(cs,el){
@@ -6604,8 +6610,8 @@ function reviewInject(y,D,out){
     res.push(html);
     if(d.type==='count'){
       if(n>=3){
-        const cs=list.slice(0,48),cols=cs.length<=6?3:cs.length<=12?4:cs.length<=24?6:8;
-        res.push(`<div class="k">這一年的書</div><div class="cwall" style="--cols:${cols}">${cs.map((b,k)=>`<div class="cw" style="animation-delay:${(k*(1400/cs.length)).toFixed(0)}ms">${coverInner(b)}</div>`).join('')}</div><p>${n>48?`一共 ${n} 本，這裡先放上前 48 本。`:'每一本，都在這裡了。'}</p>`);
+        const pg=Math.ceil(n/48),per=Math.ceil(n/pg);for(let pi=0;pi<pg;pi++){const cs=list.slice(pi*per,(pi+1)*per),cols=cs.length<=6?3:cs.length<=12?4:cs.length<=24?6:8;
+        res.push(`<div class="k">這一年的書${pg>1?`　${pi+1}／${pg}`:''}</div><div class="cwall" style="--cols:${cols}">${cs.map((b,k)=>`<div class="cw" style="animation-delay:${(k*(1400/cs.length)).toFixed(0)}ms">${coverInner(b)}</div>`).join('')}</div><p>${pg>1?`一共 ${n} 本，這是第 ${pi*per+1}～${pi*per+cs.length} 本。`:'每一本，都在這裡了。'}</p>`);}
       }
       if(n>=1){
         const cm=Math.round(n*TW_PAGE_CM),tl=towerTimeline(n),dur=Math.max(RV_DUR,Math.round(tl.total*1000));
