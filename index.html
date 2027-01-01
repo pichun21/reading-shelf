@@ -152,6 +152,7 @@ kbd{font-family:var(--f-body);font-size:11px;border:1px solid var(--rule);border
 .slot{position:relative;height:var(--row);display:flex;align-items:flex-end;padding-bottom:var(--pl);flex:none}
 .slot:before{content:"";position:absolute;left:1px;right:-5px;bottom:calc(var(--pl) - 4px);height:8px;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.55),rgba(0,0,0,0) 70%);pointer-events:none}
 .slot.gs{margin-left:12px}.slot.solo{min-width:var(--tagw)}
+.slot.gs:has(> .book:not(.is-spine)){margin-left:0!important}.slot.solo:has(> .book:not(.is-spine)){min-width:0}
 /* 月份：黃銅銘牌，貼在這組書起點下方的層板前緣 */
 .divider{position:absolute;left:0;bottom:0;height:var(--pl);z-index:6;scroll-margin-top:110px}
 .mtag{position:absolute;left:0;bottom:calc((var(--pl) - var(--th)) / 2 - 1px);height:var(--th);display:flex;align-items:center;gap:5px;padding:0 9px;white-space:nowrap;border-radius:3px;color:#46320f;font-family:var(--f-display);font-variant-numeric:lining-nums tabular-nums;font-size:12px;line-height:1;font-weight:600;letter-spacing:.03em;text-shadow:0 1px 0 rgba(255,238,190,.55);
