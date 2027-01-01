@@ -96,6 +96,7 @@ kbd{font-family:var(--f-body);font-size:11px;border:1px solid var(--rule);border
 .year-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
 .year-tabs button{font-family:var(--f-num);font-size:17px;font-weight:600;padding:2px 10px;border-radius:6px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
 .year-tabs button:hover{color:var(--ink);background:var(--wall-2)}
+@media (pointer:coarse){.year-tabs button{min-height:40px;padding:2px 12px}.stage-switch button{min-height:40px}.intro-mini .im-c{height:38px}.site-foot nav a,.site-foot .made-by{display:inline-flex;align-items:center;min-height:36px}}
 .year-tabs button.on{color:var(--accent-ink);background:var(--accent)}
 .year-big{display:flex;align-items:center;gap:6px}
 .year-big .num{font-family:var(--f-num);font-style:italic;font-weight:500;font-size:clamp(76px,12vw,132px);line-height:.9;letter-spacing:-.01em;font-variant-numeric:lining-nums}
@@ -172,6 +173,14 @@ kbd{font-family:var(--f-body);font-size:11px;border:1px solid var(--rule);border
 .mtag:before,.mtag:after{content:"";position:absolute;top:50%;width:3px;height:3px;margin-top:-1.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e8d6a6,#7a5c26);box-shadow:0 .5px 0 rgba(255,240,200,.4)}
 .mtag:before{left:3px}.mtag:after{right:3px}
 .mtag.cpt .mt-n{display:none}
+.stage-switch button,.so-toggle{white-space:nowrap}
+@media (max-width:410px){.so-toggle{font-size:14px;padding-left:10px;padding-right:12px}.so-toggle svg{margin-right:2px}.views{gap:6px}.stage-switch button{font-size:14px;padding-left:8px;padding-right:8px}.stage-switch button svg{display:none}}
+.log-list{margin:4px 0 14px;padding-left:1.2em;line-height:1.8;font-size:15px}.log-list li::marker{color:var(--accent)}
+.upd-bar .upd-t{max-width:52vw;overflow:hidden;text-overflow:ellipsis}
+.upd-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:9999;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:999px;background:var(--accent);color:var(--paper);box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;white-space:nowrap;animation:updIn .35s ease}
+.upd-bar button{height:34px;padding:0 14px;border-radius:999px;background:var(--paper);color:var(--accent);font-weight:700;font-size:14px}
+.upd-bar .x{width:34px;padding:0;background:transparent;color:var(--paper);font-size:20px;font-weight:400}
+@keyframes updIn{from{opacity:0;transform:translate(-50%,12px)}}
 html[data-theme="dark"] .mtag{filter:brightness(.8) saturate(.85)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mtag{filter:brightness(.8) saturate(.85)}}
 .mtag:hover{filter:brightness(1.07)}.mtag:active{transform:translateY(1px)}
@@ -2466,6 +2475,7 @@ function bookEl(b){
 }
 function tileEl(b,sub){return `<button type="button" class="tile" data-id="${esc(b.id)}"><span class="cover">${coverInner(b)}${ribbon(b)}</span><span class="cap">${esc(b.title)}</span><span class="sub">${esc(sub)}</span></button>`}
 let toastTimer;
+
 function toast(t){const x=$('toast');x.textContent=t;x.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>x.classList.remove('show'),2200)}
 const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function anyDialogOpen(){return !!document.querySelector('dialog[open]')}
@@ -5722,7 +5732,7 @@ function sxBoard(ctx,x,y,w){
   ctx.fillStyle='rgba(255,236,200,.35)';ctx.fillRect(x,y,w,2);
 }
 function sxPlaque(ctx,x,y,txt){
-  ctx.save();ctx.font=`500 22px ${VF.b}`;const tw=ctx.measureText(txt).width,w=tw+36,h=34;
+  ctx.save();ctx.font=`500 21px ${VF.b}`;const tw=ctx.measureText(txt).width,w=tw+36,h=26;
   ctx.shadowColor='rgba(0,0,0,.3)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;ctx.fillStyle=SXP.pl;twRR(ctx,x,y,w,h,[8,8,8,8]);ctx.fill();ctx.shadowColor='transparent';
   ctx.strokeStyle='rgba(120,80,40,.35)';ctx.lineWidth=1.5;twRR(ctx,x+3,y+3,w-6,h-6,[6,6,6,6]);ctx.stroke();
   ctx.fillStyle=SXP.pld;[x+11,x+w-11].forEach(cx=>{ctx.beginPath();ctx.arc(cx,y+h/2,3,0,7);ctx.fill()});
@@ -5759,7 +5769,7 @@ function sxDraw(ctx,H,rows,imgs,head,assets,cfg){
     const by=iy+ri*RH+RH-34,cy=by-C.ch,tot=SX.per*C.cw+(SX.per-1)*C.gap,x0=ix+(iw-tot)/2;
     r.items.forEach((b,i)=>sxCover(ctx,b,imgs.get(b.id),x0+i*(C.cw+C.gap),cy,C.cw,C.ch));
     sxBoard(ctx,ix,by,iw);
-    r.starts.forEach((m,i)=>{if(m)sxPlaque(ctx,x0+i*(C.cw+C.gap),by+16,`${monthNum(m.month)||m.month}月 · ${m.items.length}本`)});
+    r.starts.forEach((m,i)=>{if(m)sxPlaque(ctx,x0+i*(C.cw+C.gap),by+4,`${monthNum(m.month)||m.month}月 · ${m.items.length}本`)});
     r.items.forEach((b,i)=>{if(b.favorite)sxRibbon(ctx,x0+i*(C.cw+C.gap)+(r.starts[i]?C.cw-24:C.cw*.62),by-10)});
   });
   /* 頁尾 logo */
