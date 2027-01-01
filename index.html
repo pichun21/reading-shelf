@@ -2356,7 +2356,7 @@ function orderKey(b){const n=String(b.id).match(/\d+/g)||['0'];return Number(n[0
 function byId(id){return books.find(x=>String(x.id)===String(id))}
 function normalizeBook(b){const o={...b,tags:Array.isArray(b.tags)?b.tags.filter(Boolean).map(String):[]};if(o.source==='ebook'){o.format='ebook';o.source=''}return o}
 async function reload(){const all=(await getAll()).map(normalizeBook);books=all.filter(isDone);pile=all.filter(b=>!isDone(b))}
-function yearsList(){const y=[...new Set(books.map(b=>Number(b.year)))].filter(Number.isFinite).sort((a,b)=>a-b);return y.length?y:[NOW.getFullYear()]}
+function yearsList(){const y=[...new Set([...books.map(b=>Number(b.year)),new Date().getFullYear()])].filter(Number.isFinite).sort((a,b)=>a-b);return y}
 function yearBooks(y=currentYear){return books.filter(b=>Number(b.year)===Number(y))}
 /* 手動排的順序（ord）優先；沒排過的新書接在後面，依加入先後 */
 function ordKey(b){return Number.isFinite(Number(b.ord))&&b.ord!==''&&b.ord!=null?Number(b.ord):1e15+orderKey(b)}
