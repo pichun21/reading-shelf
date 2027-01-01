@@ -2476,6 +2476,21 @@ function bookEl(b){
 function tileEl(b,sub){return `<button type="button" class="tile" data-id="${esc(b.id)}"><span class="cover">${coverInner(b)}${ribbon(b)}</span><span class="cap">${esc(b.title)}</span><span class="sub">${esc(sub)}</span></button>`}
 let toastTimer;
 
+const APP_V='pages-between-days-v165';
+let updShown=false;
+const esc2=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function getLog(){try{const r=await fetch('./changelog.json?'+Date.now(),{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}}
+async function checkUpdate(){if(updShown||!navigator.onLine||!/^https?:/.test(location.protocol))return;const log=await getLog();const top=log&&log[0];if(top&&top.v&&top.v!==APP_V&&!(log.findIndex(x=>x.v===APP_V)===-1&&false)){const vi=+String(top.v).replace(/\D+/g,''),ai=+APP_V.replace(/\D+/g,'');if(vi>ai){updShown=true;showUpdate(log.filter(x=>+String(x.v).replace(/\D+/g,'')>ai))}}}
+function doUpdate(btn){if(btn)btn.textContent='更新中…';(async()=>{try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}location.reload()})()}
+function logSheet(entries,{pending}){const d=document.createElement('dialog');d.className='bottom log-dlg';const items=entries.flatMap(e=>e.items||[]);
+  d.innerHTML=`<div class="sheet"><div class="sheet-head"><div style="flex:1"><h3>${pending?'新版本更新了什麼':'這次更新了什麼'}</h3><p>${esc2(entries[0].title||'')}</p></div><button type="button" class="x" aria-label="關閉">×</button></div><div class="sheet-body"><ul class="log-list">${items.map(t=>`<li>${esc2(t)}</li>`).join('')}</ul><div class="vacts"><button type="button" class="btn primary log-go">${pending?'立即更新':'好，知道了'}</button></div></div></div>`;
+  document.body.appendChild(d);d.showModal();const close=()=>{d.close();d.remove()};d.querySelector('.x').onclick=close;d.querySelector('.log-go').onclick=e=>{if(pending)doUpdate(e.target);else close()};}
+function showUpdate(entries){const d=document.createElement('div');d.className='upd-bar';d.setAttribute('role','status');
+  d.innerHTML=`<span class="upd-t">新版本：${esc2(entries[0].title||'有新功能')}</span><button type="button" class="upd-more">看看更新了什麼</button><button type="button" class="x" aria-label="稍後">×</button>`;document.body.appendChild(d);
+  d.querySelector('.upd-more').onclick=()=>logSheet(entries,{pending:true});d.querySelector('.x').onclick=()=>d.remove()}
+async function showWhatsNew(){let seen='';try{seen=localStorage.getItem('seen-v')||''}catch(e){}if(seen===APP_V)return;try{localStorage.setItem('seen-v',APP_V)}catch(e){}if(!books.length)return;const log=await getLog();const cur=log&&log.find(x=>x.v===APP_V);if(cur)setTimeout(()=>logSheet([cur],{pending:false}),900)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+setTimeout(checkUpdate,4000);setTimeout(showWhatsNew,1500);
 function toast(t){const x=$('toast');x.textContent=t;x.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>x.classList.remove('show'),2200)}
 const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function anyDialogOpen(){return !!document.querySelector('dialog[open]')}
