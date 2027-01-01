@@ -102,8 +102,17 @@ kbd{font-family:var(--f-body);font-size:11px;border:1px solid var(--rule);border
 .year-big button{width:40px;height:40px;border-radius:50%;color:var(--ink-soft);font-size:26px;line-height:1}
 .year-big button:hover:not(:disabled){background:var(--wall-2);color:var(--ink)}
 .year-big button:disabled{opacity:.25;cursor:default}
+.intro-mini{display:none}
+@media (max-width:640px){
+  .intro-mini{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 2px;padding:0;text-align:left;color:var(--ink)}
+  .intro-mini .im-c{display:inline-flex;align-items:baseline;gap:4px;height:32px;align-items:center;padding:0 12px;border-radius:999px;background:var(--paper);box-shadow:0 0 0 1px var(--rule);font-size:13.5px;color:var(--ink-soft)}
+  .intro-mini .im-n b{font-family:var(--f-num);font-style:italic;font-weight:600;font-size:19px;color:var(--accent)}
+  .intro-mini .im-t{display:inline-flex;align-items:center;gap:2px;margin-left:auto;font-size:13px;color:var(--accent)}
+  .intro-mini .im-t svg{width:16px;height:16px}
+  .intro:not(.open) #summary,.intro:not(.open) #goalRow,.intro:not(.open) #stampRow,.intro:not(.open) .rhythm{display:none!important}
+}
 .summary{font-family:var(--f-display);font-size:19px;line-height:1.75;max-width:34em;margin:10px 0 0;text-wrap:pretty}
-.summary em{font-style:normal;font-family:var(--f-num);font-weight:600;font-size:1.35em;color:var(--accent);padding:0 .1em}
+.summary em{font-style:normal;font-family:var(--f-num);font-weight:600;font-size:1.35em;color:var(--accent);padding:0 .1em;font-variant-numeric:lining-nums;font-feature-settings:'lnum' 1;line-height:1;vertical-align:-.04em}
 .summary .delta{display:inline-block;font-family:var(--f-body);font-size:12px;color:var(--ink-soft);border:1px solid var(--rule);border-radius:999px;padding:0 9px;margin-left:6px;vertical-align:3px}
 
 .rhythm{min-width:0}
@@ -617,7 +626,7 @@ html[data-theme="dark"] .site-foot .made-by .nd-d{display:block}
 .goal .gp i{font-style:normal;font-size:.65em;margin-left:1px}
 .goal .gp svg{width:24px;height:24px}
 .goal .gtxt{display:flex;flex-direction:column;font-family:var(--f-display);font-size:16px;line-height:1.45}
-.goal .gtxt em{font-style:normal;font-family:var(--f-num);font-weight:600;font-size:1.3em;color:var(--accent);padding:0 .1em}
+.goal .gtxt em{font-style:normal;font-family:var(--f-num);font-weight:600;font-size:1.3em;color:var(--accent);padding:0 .1em;font-variant-numeric:lining-nums;font-feature-settings:'lnum' 1;line-height:1}
 .goal .gtxt small{font-family:var(--f-body);font-size:12px;color:var(--ink-soft)}
 .goal.done .ring .val{stroke:var(--accent)}
 .goal.cheer{animation:cheer 1.2s cubic-bezier(.2,.8,.2,1)}
@@ -1796,6 +1805,7 @@ html[data-stage="display"] .so-shelf{display:none}
         <span class="num" id="yearNum">2026</span>
         <button type="button" id="nextY" aria-label="下一年">›</button>
       </div>
+      <button type="button" class="intro-mini" id="introMini" aria-expanded="false"></button>
       <p class="summary" id="summary"></p>
       <div class="goal-row" id="goalRow"></div>
       <div class="stamp-row" id="stampRow" hidden></div>
@@ -2484,7 +2494,7 @@ function renderIntro(animateBars){
     if(best&&counts[best]>1)html+=`<span class="nb">讀得最多的是<em>${best}</em>月，</span><span class="nb">那個月讀了<em>${counts[best]}</em>本。</span>`;
     if(years.includes(currentYear-1)){const prev=yearBooks(currentYear-1).length,d=n-prev;html+=`<span class="delta">${d>0?`比 ${currentYear-1} 年多 ${d} 本`:d<0?`比 ${currentYear-1} 年少 ${-d} 本`:`和 ${currentYear-1} 年一樣多`}</span>`}
   }
-  $('summary').innerHTML=html;renderGoalRow();if(typeof renderStampRow==='function')renderStampRow();
+  $('summary').innerHTML=html;renderGoalRow();if(typeof renderStampRow==='function')renderStampRow();renderIntroMini(n);
   const max=Math.max(1,...counts.slice(1));
   $('bars').innerHTML=counts.slice(1).map((c,k)=>`<button type="button" data-m="${k+1}" aria-label="${k+1}月，${c} 本"${c?'':' tabindex="-1"'}><span class="n">${c||''}</span><span class="col ${c?'':'zero'}" data-h="${Math.round(c/max*100)}" style="height:${animateBars&&!reduceMotion()?0:`max(4px, calc(${Math.round(c/max*100)}% - 20px))`}"></span></button>`).join('');
   $('monthsAxis').innerHTML=Array.from({length:12},(_,k)=>`<span>${k+1}</span>`).join('');
@@ -3569,6 +3579,12 @@ function ringSvg(p,size,stroke,cls=''){
 }
 
 var goalCheer=null;
+document.addEventListener('click',e=>{const b=e.target.closest('#introMini');if(!b)return;const it=$('intro');it.classList.toggle('open');try{localStorage.setItem('intro-open',it.classList.contains('open')?'1':'')}catch(_){};renderIntroMini(yearBooks(currentYear).length)});
+try{if(localStorage.getItem('intro-open')==='1')document.getElementById('intro')?.classList.add('open')}catch(_){}
+function renderIntroMini(n){const el=$('introMini');if(!el)return;const y=Number(currentYear),g=goalOf(y);let st='';
+  try{if(y>=ALB_FIRST){albUse(y);const o=albOwned(albYearCount(y));st=`<span class="im-c">集郵 ${o}／${ALB_STAMPS.length}</span>`}}catch(e){}
+  const open=$('intro').classList.contains('open');el.setAttribute('aria-expanded',open);
+  el.innerHTML=`<span class="im-c im-n"><b>${n}</b> 本</span>${g?`<span class="im-c">目標 ${g}${n>=g?' ✓':`・${Math.round(100*n/g)}%`}</span>`:''}${st}<span class="im-t">${open?'收合':'看統計'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${open?'m6 15 6-6 6 6':'m6 9 6 6 6-6'}"/></svg></span>`}
 function renderGoalRow(){
   const el=$('goalRow');if(!el)return;
   const y=currentYear,gi=goalInfo(y),thisYear=new Date().getFullYear();
