@@ -106,7 +106,7 @@ kbd{font-family:var(--f-body);font-size:11px;border:1px solid var(--rule);border
 @media (max-width:640px){
   .intro-mini{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 2px;padding:0;text-align:left;color:var(--ink)}
   .intro-mini .im-c{display:inline-flex;align-items:baseline;gap:4px;height:32px;align-items:center;padding:0 12px;border-radius:999px;background:var(--paper);box-shadow:0 0 0 1px var(--rule);font-size:13.5px;color:var(--ink-soft)}
-  .intro-mini .im-n b{font-family:var(--f-num);font-style:italic;font-weight:600;font-size:19px;color:var(--accent)}
+  .intro-mini .im-n b{font-family:inherit;font-style:normal;font-weight:700;font-size:15px;color:var(--accent);font-variant-numeric:lining-nums tabular-nums}
   .intro-mini .im-t{display:inline-flex;align-items:center;gap:2px;margin-left:auto;font-size:13px;color:var(--accent)}
   .intro-mini .im-t svg{width:16px;height:16px}
   .intro:not(.open) #summary,.intro:not(.open) #goalRow,.intro:not(.open) #stampRow,.intro:not(.open) .rhythm{display:none!important}
@@ -122,6 +122,9 @@ kbd{font-family:var(--f-body);font-size:11px;border:1px solid var(--rule);border
 .bars .col{width:100%;max-width:22px;border-radius:3px 3px 0 0;background:var(--accent);opacity:.82;transition:height .5s cubic-bezier(.2,.8,.2,1),opacity .2s;min-height:0}
 .bars .col.zero{height:3px!important;opacity:.25;background:var(--ink-soft)}
 .bars button:hover .col{opacity:1}
+.bars button.best .col{opacity:1;background:linear-gradient(180deg,var(--brass),color-mix(in srgb,var(--brass) 70%,#000))}
+.bars button.best .n{color:var(--brass);font-weight:700}
+.bars button.best .n:after{content:" ★";font-size:.8em}
 .bars .n{font-size:11px;color:var(--ink-soft);font-variant-numeric:tabular-nums;margin-bottom:3px}
 .months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin-top:6px;font-size:11px;color:var(--ink-soft);text-align:center;font-variant-numeric:tabular-nums}
 
@@ -626,6 +629,10 @@ html[data-theme="dark"] .site-foot .made-by .nd-d{display:block}
 .goal .gp i{font-style:normal;font-size:.65em;margin-left:1px}
 .goal .gp svg{width:24px;height:24px}
 .goal .gtxt{display:flex;flex-direction:column;font-family:var(--f-display);font-size:16px;line-height:1.45}
+
+.goal-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.rv-go{display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 14px 0 16px;border-radius:999px;background:var(--accent);color:var(--paper);font-size:14px;font-weight:600;box-shadow:0 2px 6px var(--shadow)}
+.rv-go svg{width:16px;height:16px}
 .goal .gtxt em{font-style:normal;font-family:var(--f-num);font-weight:600;font-size:1.3em;color:var(--accent);padding:0 .1em;font-variant-numeric:lining-nums;font-feature-settings:'lnum' 1;line-height:1}
 .goal .gtxt small{font-family:var(--f-body);font-size:12px;color:var(--ink-soft)}
 .goal.done .ring .val{stroke:var(--accent)}
@@ -2496,7 +2503,7 @@ function renderIntro(animateBars){
   }
   $('summary').innerHTML=html;renderGoalRow();if(typeof renderStampRow==='function')renderStampRow();renderIntroMini(n);
   const max=Math.max(1,...counts.slice(1));
-  $('bars').innerHTML=counts.slice(1).map((c,k)=>`<button type="button" data-m="${k+1}" aria-label="${k+1}月，${c} 本"${c?'':' tabindex="-1"'}><span class="n">${c||''}</span><span class="col ${c?'':'zero'}" data-h="${Math.round(c/max*100)}" style="height:${animateBars&&!reduceMotion()?0:`max(4px, calc(${Math.round(c/max*100)}% - 20px))`}"></span></button>`).join('');
+  $('bars').innerHTML=counts.slice(1).map((c,k)=>`<button type="button" data-m="${k+1}" aria-label="${k+1}月，${c} 本"${c?'':' tabindex="-1"'}${c&&c===max&&max>1&&counts.slice(1).filter(x=>x===max).length===1?' class="best"':''}><span class="n">${c||''}</span><span class="col ${c?'':'zero'}" data-h="${Math.round(c/max*100)}" style="height:${animateBars&&!reduceMotion()?0:`max(4px, calc(${Math.round(c/max*100)}% - 20px))`}"></span></button>`).join('');
   $('monthsAxis').innerHTML=Array.from({length:12},(_,k)=>`<span>${k+1}</span>`).join('');
   if(animateBars&&!reduceMotion())requestAnimationFrame(()=>requestAnimationFrame(()=>$('bars').querySelectorAll('.col').forEach(c=>{if(!c.classList.contains('zero'))c.style.height=`max(4px, calc(${c.dataset.h}% - 20px))`})));
   $('bars').querySelectorAll('button').forEach(b=>b.onclick=()=>{const m=Number(b.dataset.m);if(!counts[m])return;if(view==='treasure'||view==='quotes')setView('shelf');jumpToMonth(m)});
@@ -3592,10 +3599,11 @@ function renderGoalRow(){
     el.innerHTML=y>=thisYear?`<button type="button" class="goal-set" id="goalBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 3.5V2M20.5 12H22"/></svg>設定 ${y} 年的閱讀目標</button>`:'';
   }else{
     const {g,n,pct,done,left,pace}=gi;
-    const line=done?`<span>${n>g?`目標 ${g} 本，已經多讀了 <em>${n-g}</em> 本`:`目標 ${g} 本，剛好達成`}</span>`:`<span>目標 ${g} 本，還差 <em>${left}</em> 本</span>`+(pace&&gi.current?`<small>照這個速度，年底大約會讀到 ${pace} 本</small>`:'');
+    const past=y<thisYear;const line=past?`<span>${done?`目標 ${g} 本，最後讀了 <em>${n}</em> 本`:`目標 ${g} 本，最後讀了 <em>${n}</em> 本，差一點點`}</span>`:done?`<span>${n>g?`目標 ${g} 本，已經多讀了 <em>${n-g}</em> 本`:`目標 ${g} 本，剛好達成`}</span>`:`<span>目標 ${g} 本，還差 <em>${left}</em> 本</span>`+(pace&&gi.current?`<small>照這個速度，年底大約會讀到 ${pace} 本</small>`:'');
     el.innerHTML=`<button type="button" class="goal${done?' done':''}${goalCheer===y?' cheer':''}" id="goalBtn" aria-label="${y} 年閱讀目標 ${g} 本，目前 ${n} 本，${pct}%。點一下修改">${ringSvg(n/g,52,6)}<span class="gp">${done?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg>':pct+'<i>%</i>'}</span><span class="gtxt">${line}</span></button>`;
     goalCheer=null;
   }
+  if(y<thisYear&&yearBooks(y).length){el.insertAdjacentHTML('beforeend',`<button type="button" class="rv-go" id="rvGo">看 ${y} 年度回顧<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`);$('rvGo').onclick=openReview}
   const b=$('goalBtn');if(b)b.onclick=openGoal;
 }
 function goalCelebrate(y,before){
